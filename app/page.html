@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OGS Local Voices</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--back:#15171b;--card:#1e2126;--line:#33383f;--text:#e9ebee;--soft:#a4abb5;--main:#ffab40;--on-main:#1c1300;--bad:#ff8a80;--good:#8fd694;color-scheme:dark}
+@media(prefers-color-scheme:light){:root{--back:#f3f4f6;--card:#fff;--line:#d5d9df;--text:#1b1e23;--soft:#5b636e;--main:#9a5400;--on-main:#fff;--bad:#b3261e;--good:#1e7031;color-scheme:light}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--back);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;margin:0}h2{font-size:19px;margin:0 0 4px}
+p{margin:0 0 12px}.soft{color:var(--soft);font-size:14.5px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:18px}
+label{display:block;font-weight:600;font-size:14.5px;margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--back);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+textarea{resize:vertical;min-height:70px}
+button{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);padding:8px 14px;cursor:pointer}
+button.main{background:var(--main);border-color:var(--main);color:var(--on-main)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 200px}.row>button{flex:0 0 auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.chips button{font-weight:400;font-size:13.5px;padding:4px 10px}
+.voice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
+.voice:first-child{border-top:0}.voice .who{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+.take{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+audio{width:100%;height:38px;margin:4px 0 10px}
+#state{margin-top:6px;min-height:24px}.bad{color:var(--bad)}.good{color:var(--good)}
+.message{margin-top:10px;min-height:24px}
+code{background:var(--back);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:14.5px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>OGS Local Voices</h1>
+<div id="state" class="soft" role="status">Connecting...</div>
+
+<section>
+<h2>Use these voices in Unreal</h2>
+<p class="soft">Project Settings &gt; OGS - Dialogue Master - Dialogue Editor. Set <b>Default Voice Provider</b> to <b>Speech Server</b>, and <b>Speech Server Address</b> to:</p>
+<div class="row"><div><code id="address"></code></div><button id="copyAddress">Copy</button></div>
+<p class="soft" style="margin:12px 0 0">If your game is translated, also add this field in <b>Speech Server Extra Fields</b>: <code>language</code> = <code>{language}</code></p>
+</section>
+
+<section id="inventCard">
+<h2>Invent a voice</h2>
+<p class="soft">Describe it, listen, and create as many versions as you like. Give a name to the one you prefer: it then appears in the list of voices in Unreal.</p>
+<label for="description">Description</label>
+<textarea id="description" maxlength="1000" placeholder="Age, gender, tone, energy, accent..."></textarea>
+<div class="chips" id="examples"></div>
+<label for="language">Language</label>
+<select id="language" class="languages"></select>
+<label for="sample">What this voice says</label>
+<textarea id="sample" maxlength="400"></textarea>
+<p class="soft">This sound becomes the model of the voice. Two sentences of natural speech, in the tone you want most of the time, give the best result.</p>
+<button class="main" id="invent">Create a version</button>
+<div class="message" id="inventMessage" role="status"></div>
+<div id="takes"></div>
+</section>
+
+<section id="savedCard">
+<h2>Your voices</h2>
+<p class="soft">Stored in the <b>voices</b> folder: one sound, and its words in a text file with the same name.</p>
+<div id="saved"></div>
+</section>
+
+<section>
+<h2>Try a voice</h2>
+<div class="row"><div><label for="voice">Voice</label><select id="voice"></select></div><div><label for="tryLanguage">Language</label><select id="tryLanguage" class="languages"></select></div></div>
+<label for="text">Line</label>
+<textarea id="text" maxlength="1000">Good morning, traveller. The bread is still warm, and the kettle is on.</textarea>
+<div id="toneBox"><label for="tone">Tone <span class="soft">(ready-made voices only)</span></label>
+<input id="tone" maxlength="300" placeholder="Whispering, afraid"></div>
+<p></p>
+<button class="main" id="say">Listen</button>
+<div class="message" id="sayMessage" role="status"></div>
+<audio id="player" controls hidden></audio>
+</section>
+
+<section id="copyCard">
+<h2>Copy a voice</h2>
+<p class="soft">Use 5 to 15 seconds of one person, without music or noise. Only copy your own voice, or the voice of a person who agreed to it.</p>
+<label for="file">Sound (WAV, MP3, FLAC or OGG)</label>
+<input id="file" type="file" accept=".wav,.mp3,.flac,.ogg">
+<label for="words">Exact words said in this sound</label>
+<textarea id="words" maxlength="1000"></textarea>
+<div class="row"><div><label for="copyLanguage">Language</label><select id="copyLanguage" class="languages"></select></div><div><label for="copyName">Name</label><input id="copyName" maxlength="60"></div></div>
+<label style="font-weight:400"><input type="checkbox" id="consent" style="width:auto;margin-right:8px">This is my voice, or I have the permission of this person.</label>
+<p></p>
+<button class="main" id="copy">Add this voice</button>
+<div class="message" id="copyMessage" role="status"></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, text, props = {}) => Object.assign(document.createElement(tag), {textContent: text ?? ""}, props);
+const EXAMPLES = {
+  "Old baker": "A warm, slightly hoarse voice of a man in his seventies. He speaks slowly and kindly, like a village baker.",
+  "Young guard": "The firm, clear voice of a woman around twenty-five. Quick, confident, a little impatient.",
+  "Witch": "A thin, raspy voice of a very old woman, playful and unsettling, who enjoys every word.",
+  "Child": "The bright, curious voice of a ten-year-old boy, a bit out of breath.",
+  "Narrator": "A deep, calm voice of a man around fifty. Slow pace, elegant, like the narrator of a tale."};
+const SAMPLES = {
+  English: "Oh, you are back already! Sit down for a minute, the kettle is on, and tell me what you saw up there.",
+  French: "Ah, te revoilà déjà ! Assieds-toi une minute, l'eau est en train de chauffer, et raconte-moi ce que tu as vu là-haut.",
+  German: "Ach, du bist schon zurück! Setz dich einen Moment, das Wasser kocht gleich, und erzähl mir, was du dort oben gesehen hast.",
+  Spanish: "¡Ah, ya has vuelto! Siéntate un minuto, el agua se está calentando, y cuéntame lo que has visto allí arriba.",
+  Italian: "Ah, sei già tornato! Siediti un minuto, l'acqua si sta scaldando, e raccontami cosa hai visto lassù.",
+  Portuguese: "Ah, você já voltou! Sente-se um minuto, a água está esquentando, e me conte o que viu lá em cima.",
+  Russian: "О, ты уже вернулся! Присядь на минутку, чайник уже греется, и расскажи мне, что ты там видел.",
+  Japanese: "あら、もう戻ってきたのね。ちょっと座って。お湯を沸かしているから、上で何を見たのか聞かせて。",
+  Korean: "아, 벌써 돌아왔구나! 잠깐 앉아 봐. 물을 끓이고 있으니까 위에서 무엇을 봤는지 이야기해 줘.",
+  Chinese: "哦，你已经回来了！先坐一会儿吧，水正在烧，跟我说说你在上面看到了什么。"};
+let state = null, lastState = "", busy = 0;
+
+async function call(url, options = {}) {
+  let answer;
+  try { answer = await fetch(url, options); }
+  catch { throw new Error("The server does not answer. Is the black window still open?"); }
+  if (!answer.ok) {
+    const details = await answer.json().catch(() => null);
+    throw new Error(details?.error?.message || `Error ${answer.status}`);
+  }
+  return answer;
+}
+const post = (url, body) => call(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+
+/** Runs an action of a button: waiting message, errors, button disabled meanwhile. */
+async function run(button, message, waiting, action) {
+  button.disabled = true; busy++;
+  message.className = "message soft"; message.textContent = waiting;
+  try { message.textContent = await action() || ""; message.className = "message good"; }
+  catch (error) { message.textContent = error.message; message.className = "message bad"; }
+  finally { button.disabled = false; busy--; refresh(); }
+}
+
+function sampleFor(language) { return SAMPLES[language] || SAMPLES.English; }
+
+function showState() {
+  const {saved, ready, installed, languages} = state;
+  if (!$("language").options.length) for (const list of document.querySelectorAll(".languages")) {
+    list.append(new Option("Automatic", ""), ...languages.map(name => new Option(name, name)));
+    if (list.id === "language") { list.value = "English"; $("sample").value = sampleFor("English"); }
+  }
+  $("inventCard").hidden = !installed.invent || !installed.saved;
+  $("savedCard").hidden = $("copyCard").hidden = !installed.saved;
+  const choice = $("voice").value, list = $("voice");
+  list.replaceChildren();
+  const add = (title, voices) => { if (voices.length) { const group = make("optgroup", "", {label: title}); group.append(...voices); list.append(group); } };
+  add("Your voices", installed.saved ? saved.map(voice => new Option(voice.name, voice.name)) : []);
+  add("Ready-made voices", installed.ready ? ready.map(voice => new Option(`${voice.name} (${voice.language})`, voice.name)) : []);
+  if ([...list.options].some(option => option.value === choice)) list.value = choice;
+  showTone();
+  $("saved").replaceChildren(...saved.map(voice => {
+    const line = make("div", "", {className: "voice"}), who = make("div", "", {className: "who"});
+    who.append(make("b", voice.name), make("div", [voice.language, voice.description].filter(Boolean).join(" - ") || "Added by hand", {className: "soft"}));
+    if (!voice.words) who.append(make("div", `Write its exact words in voices/${voice.name}.txt: the copy will be more precise.`, {className: "bad"}));
+    const listen = make("button", "Listen"), remove = make("button", "Delete");
+    listen.onclick = () => new Audio(`/api/voices/${encodeURIComponent(voice.name)}/sound?${Date.now()}`).play();
+    remove.onclick = async () => {
+      if (remove.textContent === "Delete") { remove.textContent = "Really delete?"; setTimeout(() => remove.textContent = "Delete", 4000); return; }
+      try { await call(`/api/voices/${encodeURIComponent(voice.name)}`, {method: "DELETE"}); } catch (error) { who.append(make("div", error.message, {className: "bad"})); }
+      refresh();
+    };
+    line.append(who, listen, remove);
+    return line;
+  }));
+  if (!saved.length) $("saved").append(make("p", "No voice yet. Invent one above, or copy one below.", {className: "soft"}));
+}
+
+async function refresh() {
+  try {
+    state = await (await call("/api/state")).json();
+    const {working, ...rest} = state, now = JSON.stringify([rest.saved, rest.installed]);
+    if (now !== lastState) { lastState = now; showState(); }
+    $("state").className = "soft";
+    $("state").textContent = working ? `Working: ${working}...` : state.loaded.length ? "Ready." : "Ready. The first sound takes a little longer.";
+  } catch (error) { $("state").className = "bad"; $("state").textContent = error.message; }
+}
+
+function showTone() { $("toneBox").hidden = !state.ready.some(voice => voice.name === $("voice").value); }
+
+$("address").textContent = `http://127.0.0.1:${location.port || 80}`;
+$("copyAddress").onclick = async () => { await navigator.clipboard.writeText($("address").textContent); $("copyAddress").textContent = "Copied"; setTimeout(() => $("copyAddress").textContent = "Copy", 2000); };
+$("voice").onchange = showTone;
+$("language").onchange = () => { if (!$("sample").value.trim() || Object.values(SAMPLES).includes($("sample").value)) $("sample").value = sampleFor($("language").value); };
+for (const [name, text] of Object.entries(EXAMPLES)) $("examples").append(make("button", name, {onclick: () => $("description").value = text}));
+
+$("invent").onclick = () => run($("invent"), $("inventMessage"), "Creating the voice... The first one takes longer, while the model loads.", async () => {
+  const answer = await post("/api/invent", {description: $("description").value, text: $("sample").value, language: $("language").value});
+  const id = answer.headers.get("X-Take"), box = make("div", "", {className: "take"}), row = make("div", "", {className: "row"});
+  const player = make("audio", "", {controls: true, src: URL.createObjectURL(await answer.blob())});
+  const name = make("input", "", {maxLength: 60, placeholder: "Name of this voice, such as Old Baker"}), keep = make("button", "Keep this voice"), message = make("div", "", {className: "message"});
+  name.setAttribute("aria-label", "Name of this voice");
+  keep.onclick = () => run(keep, message, "", async () => {
+    const kept = (await (await post("/api/keep", {id, name: name.value})).json()).name;
+    row.remove();
+    return `${kept} is in your voices. In Unreal, refresh the list of voices to see it.`;
+  });
+  row.append(name, keep); box.append(player, row, message);
+  $("takes").prepend(box);
+  player.play().catch(() => {});
+  return "Listen to it. Keep it, or create another version.";
+});
+
+$("say").onclick = () => run($("say"), $("sayMessage"), "Speaking...", async () => {
+  const answer = await post("/v1/audio/speech", {input: $("text").value, voice: $("voice").value, language: $("tryLanguage").value, instructions: $("toneBox").hidden ? "" : $("tone").value});
+  $("player").src = URL.createObjectURL(await answer.blob()); $("player").hidden = false;
+  $("player").play().catch(() => {});
+});
+
+$("copy").onclick = () => run($("copy"), $("copyMessage"), "Adding...", async () => {
+  if (!$("file").files.length) throw new Error("Choose a sound first.");
+  if (!$("consent").checked) throw new Error("Confirm that you may use this voice.");
+  const form = new FormData();
+  form.append("name", $("copyName").value); form.append("words", $("words").value); form.append("language", $("copyLanguage").value); form.append("file", $("file").files[0]);
+  const {name} = await (await call("/api/copy", {method: "POST", body: form})).json();
+  return `${name} is in your voices.`;
+});
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

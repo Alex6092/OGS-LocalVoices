@@ -1,0 +1,6 @@
+# Made by Install.bat
+/runtime/
+# The voices of the user
+/voices/*
+!/voices/.gitkeep
+__pycache__/
