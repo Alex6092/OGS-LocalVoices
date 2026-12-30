@@ -40,9 +40,13 @@ def say(text):
 
 def load_quietly():
     """Loads the components of Qwen. Their advice about optional tools (SoX, flash-attn) would only worry the user."""
-    log, saved = open(os.devnull, "w"), [os.dup(1), os.dup(2)]
+    # The log stays open: some components keep it for their own messages.
+    log, saved, streams = open(os.devnull, "w", encoding="utf-8", errors="ignore"), [os.dup(1), os.dup(2)], (sys.stdout, sys.stderr)
     sys.stdout.flush()
+    sys.stderr.flush()
     try:
+        # Python writes to a real window in another way than to a file: its own streams are replaced too, or the first message would fail.
+        sys.stdout = sys.stderr = log
         os.dup2(log.fileno(), 1)
         os.dup2(log.fileno(), 2)
         warnings.filterwarnings("ignore")
@@ -52,12 +56,12 @@ def load_quietly():
         transformers_logging.set_verbosity_error()
         transformers_logging.disable_progress_bar()
         logging.getLogger("faster_qwen3_tts").setLevel(logging.ERROR)
-        sys.stdout.flush()
+        log.flush()
     finally:
+        sys.stdout, sys.stderr = streams
         for number, copy in enumerate(saved, 1):
             os.dup2(copy, number)
             os.close(copy)
-        log.close()
 
 
 def make_wav(sound, rate):
