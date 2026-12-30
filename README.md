@@ -41,7 +41,7 @@ This needs version 3.2 or later, which is not released yet. In **Project Setting
 | Speech Server Address | `http://127.0.0.1:8880` |
 | Speech Server Extra Fields | `language` = `{language}` (only if your game is translated) |
 
-Then choose a voice for each speaker. After you add a voice on the page, refresh the list of voices in Unreal.
+Then choose a voice for each speaker. After you add a voice on the page, open the list of voices again in Unreal.
 
 ## Good to know
 

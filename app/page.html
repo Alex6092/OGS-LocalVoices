@@ -197,7 +197,7 @@ $("invent").onclick = () => run($("invent"), $("inventMessage"), "Creating the v
   keep.onclick = () => run(keep, message, "", async () => {
     const kept = (await (await post("/api/keep", {id, name: name.value})).json()).name;
     row.remove();
-    return `${kept} is in your voices. In Unreal, refresh the list of voices to see it.`;
+    return `${kept} is in your voices. In Unreal, open the list of voices again to see it.`;
   });
   row.append(name, keep); box.append(player, row, message);
   $("takes").prepend(box);
